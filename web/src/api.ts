@@ -63,7 +63,7 @@ export type AskResult = {
   retrieval: {
     min_similarity: number;
     max_similarity: number;
-    support_similarity: number;
+    support_similarity: number | null; // null só em respostas gravadas sem esse número
     confident_similarity: number;
     borderline: boolean;
     n_dense: number;
@@ -187,7 +187,47 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export const api = {
+// ------------------------------------------------------------------ demonstração online
+// Com VITE_DEMO=1 (build da Vercel), a interface não chama a API: lê os JSONs de
+// public/demo/, gerados por scripts/export_demo.py a partir da base real e das respostas
+// de docs/EXEMPLOS.md. Sem a variável, nada muda: tudo vai para o FastAPI.
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+export const DEMO_MISS = "demo:";
+
+const demoCache = new Map<string, Promise<unknown>>();
+function demoFile<T>(name: string): Promise<T> {
+  if (!demoCache.has(name)) {
+    demoCache.set(name, fetch(`${import.meta.env.BASE_URL}demo/${name}`).then((r) => {
+      if (!r.ok) throw new Error(`Arquivo da demonstração não encontrado: ${name}`);
+      return r.json();
+    }));
+  }
+  return demoCache.get(name) as Promise<T>;
+}
+
+const normalize = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+async function demoAsk(question: string): Promise<AskResult> {
+  const answers = await demoFile<AskResult[]>("respostas.json");
+  const found = answers.find((a) => normalize(a.question) === normalize(question));
+  // pequena pausa para a troca de tela não piscar
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  if (!found) throw new Error(DEMO_MISS + question);
+  return found;
+}
+
+const demoApi = {
+  meta: () => demoFile<Meta>("meta.json"),
+  ask: (question: string, _filters?: Filters, _topK?: number, _model?: string | null) => demoAsk(question),
+  models: () => Promise.resolve<ModelStatus[]>([]),
+  base: () => demoFile<BaseMetrics>("base.json"),
+  usage: (): Promise<UsageMetrics> =>
+    Promise.reject(new Error("Na demonstração online não há registro de uso: cada pergunta é registrada em data/logs/perguntas.jsonl só quando o app roda com a API.")),
+  quality: () => demoFile<QualityMetrics>("qualidade.json"),
+};
+
+const liveApi = {
   meta: () => request<Meta>("/api/meta"),
   ask: (question: string, filters: Filters, top_k?: number, model?: string | null) =>
     request<AskResult>("/api/ask", {
@@ -200,6 +240,8 @@ export const api = {
   usage: () => request<UsageMetrics>("/api/dashboard/uso"),
   quality: () => request<QualityMetrics>("/api/dashboard/qualidade"),
 };
+
+export const api = DEMO ? demoApi : liveApi;
 
 export const fmt = {
   int: (n: number) => n.toLocaleString("pt-BR"),

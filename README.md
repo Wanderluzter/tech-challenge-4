@@ -127,6 +127,8 @@ Com `make`: `make setup data prepare index eval web` (ou `app` para o Streamlit)
 
 **Testes:** `pytest` (usam uma base sintética mínima gerada no próprio teste).
 
+**Demonstração online (Vercel).** A busca com PyTorch, ChromaDB e o LLM não cabe numa função serverless, então a versão publicada roda a mesma interface React em modo demonstração (`VITE_DEMO=1`): as perguntas de exemplo abrem as respostas gravadas de [`docs/EXEMPLOS.md`](docs/EXEMPLOS.md), com evidências, citações e o rastro do pipeline, e o dashboard mostra a base inteira e a avaliação. Os arquivos ficam em `web/public/demo/` e são gerados por `python scripts/export_demo.py` depois de `prepare`. Para publicar, importe o repositório na Vercel sem mudar nada: o `vercel.json` da raiz instala e builda só a pasta `web/` e serve `web/dist`. Sem `VITE_DEMO`, a interface continua chamando a API como antes.
+
 ## 4. Preparação da base de conhecimento
 
 Código: [`src/voc_rag/data_prep.py`](src/voc_rag/data_prep.py). O funil abaixo é gravado em `data/processed/prep_report.json` a cada execução.
@@ -288,6 +290,7 @@ Trecho (pergunta ampla; resposta do LLM resumida, evidências literais):
 ```text
 ├── web/                      # interface React (Vite + Tailwind + Recharts)
 │   └── src/pages/            # Ask.tsx (perguntas) · Dashboard.tsx (métricas)
+│   └── public/demo/          # respostas e métricas gravadas para a demonstração online
 ├── app/streamlit_app.py      # interface alternativa em Streamlit
 ├── src/voc_rag/
 │   ├── config.py             # parâmetros (via .env)
@@ -304,7 +307,8 @@ Trecho (pergunta ampla; resposta do LLM resumida, evidências literais):
 │   ├── api.py                # API FastAPI (serve também web/dist)
 │   ├── dashboard.py          # métricas da base, do uso e da avaliação
 │   └── cli.py                # prepare | index | ask | eval | examples
-├── scripts/download_data.py
+├── scripts/download_data.py  ·  scripts/export_demo.py (JSONs da demonstração online)
+├── vercel.json               # build da demonstração online (só web/)
 ├── eval/perguntas.json       # perguntas de avaliação  ·  eval/resultado.md e .json
 ├── tests/                    # pytest
 ├── docs/                     # EXEMPLOS.md · PLANO.md · ROTEIRO_VIDEO.md
