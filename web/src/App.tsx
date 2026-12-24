@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import { BarChart3, MessageSquareText } from "lucide-react";
-import { api, fmt, Meta, ModelStatus } from "./api";
+import { api, DEMO, fmt, Meta, ModelStatus } from "./api";
 import ModelSelector from "./components/ModelSelector";
 import AskPage from "./pages/Ask";
 
@@ -77,7 +77,9 @@ export default function App() {
           {meta && (
             <div className="ml-auto flex items-center gap-3 text-xs text-[var(--muted)]">
               <span className="hidden lg:inline">{fmt.int(meta.documentos)} avaliações</span>
-              {models.length > 0 ? (
+              {DEMO ? (
+                <span className="rounded-full border border-black/10 px-2 py-0.5 dark:border-white/10" title={meta.modelo ?? undefined}>respostas gravadas</span>
+              ) : models.length > 0 ? (
                 <ModelSelector models={models} selected={selected} onSelect={setModel} />
               ) : (
                 <span className="rounded-full border border-black/10 px-2 py-0.5 dark:border-white/10">modo extrativo</span>
@@ -86,6 +88,16 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {DEMO && (
+        <div className="border-b border-black/5 bg-brand-50/60 text-xs text-[var(--ink-2)] dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
+            Demonstração online: as perguntas de exemplo mostram respostas gravadas do pipeline completo (busca híbrida e LLM)
+            sobre as {meta ? fmt.int(meta.documentos) : "38 mil"} avaliações reais da Olist, e o dashboard usa a base inteira.
+            Perguntas novas e filtros manuais precisam do app rodando com a API.
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {error ? (

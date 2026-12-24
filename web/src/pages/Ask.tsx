@@ -5,7 +5,7 @@ import {
   AlertTriangle, ArrowRight, ChevronDown, Cpu, Filter, Loader2, Search, ShieldAlert, Sparkles, X,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { api, AskResult, Evidence, Filters, fmt, Meta, ModelStatus } from "../api";
+import { api, AskResult, DEMO, DEMO_MISS, Evidence, Filters, fmt, Meta, ModelStatus } from "../api";
 import { firstAvailable, STATE_LABEL } from "../components/ModelSelector";
 import { Card, Pill, Skeleton, Stars } from "../components/ui";
 
@@ -197,7 +197,7 @@ function Trace({ result }: { result: AskResult }) {
             ))}
           </div>
           <div className="mt-2 text-xs text-[var(--muted)] tabular">
-            sim. máx {r.max_similarity.toFixed(3)} · suporte {r.support_similarity.toFixed(3)} · piso {r.min_similarity.toFixed(3)}
+            sim. máx {r.max_similarity.toFixed(3)} · suporte {r.support_similarity != null ? r.support_similarity.toFixed(3) : "—"} · piso {r.min_similarity.toFixed(3)}
             {r.confident_similarity > r.min_similarity && <> · confiança {r.confident_similarity.toFixed(3)}</>}
           </div>
           {r.borderline && (
@@ -403,7 +403,17 @@ export default function AskPage({ meta, models, model, setModel, refreshModels }
         )}
       </div>
 
-      {error && (
+      {error && DEMO && error.startsWith(DEMO_MISS) && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <span>
+            Esta é a demonstração online, sem a API e sem o LLM: ela só tem as respostas gravadas das perguntas acima,
+            geradas pelo pipeline completo sobre a base real. Para perguntar qualquer coisa, rode o projeto localmente
+            (passo a passo no README do repositório).
+          </span>
+        </div>
+      )}
+      {error && !(DEMO && error.startsWith(DEMO_MISS)) && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}
         </div>
